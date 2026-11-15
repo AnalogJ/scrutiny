@@ -73,7 +73,16 @@ func (sa *SmartScsiAttribute) Inflate(key string, val interface{}) {
 
 // populate attribute status, using SMART Thresholds & Observed Metadata
 // Chainable
-func (sa *SmartScsiAttribute) PopulateAttributeStatus() *SmartScsiAttribute {
+func (sa *SmartScsiAttribute) PopulateAttributeStatus(override *pkg.AttributeOverride) *SmartScsiAttribute {
+	warnThreshold := int64(0)
+	if override != nil {
+		if override.FailThreshold != nil {
+			sa.Threshold = *override.FailThreshold
+		}
+		if override.WarnThreshold != nil {
+			warnThreshold = *override.WarnThreshold
+		}
+	}
 
 	//-1 is a special number meaning no threshold.
 	if sa.Threshold != -1 {
@@ -84,12 +93,13 @@ func (sa *SmartScsiAttribute) PopulateAttributeStatus() *SmartScsiAttribute {
 				(smartMetadata.Ideal == "high" && value < sa.Threshold) {
 				sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusFailedScrutiny)
 				sa.StatusReason = "Attribute is much larger than zero"
-			} else if smartMetadata.Ideal == "low" && value > 0 {
+			} else if smartMetadata.Ideal == "low" && value > warnThreshold {
 				sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusWarningScrutiny)
 				sa.StatusReason = "Attribute is non-zero"
 			}
 		}
 	}
+	markPassedOverride(&sa.Status, &sa.StatusReason, override)
 
 	return sa
 }

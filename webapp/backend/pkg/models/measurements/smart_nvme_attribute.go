@@ -73,7 +73,14 @@ func (sa *SmartNvmeAttribute) Inflate(key string, val interface{}) {
 
 // populate attribute status, using SMART Thresholds & Observed Metadata
 // Chainable
-func (sa *SmartNvmeAttribute) PopulateAttributeStatus() *SmartNvmeAttribute {
+func (sa *SmartNvmeAttribute) PopulateAttributeStatus(override *pkg.AttributeOverride) *SmartNvmeAttribute {
+	if sa.AttributeId == "critical_warning" && sa.Value != 0 {
+		sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusFailedSmart)
+	}
+
+	if override != nil && override.FailThreshold != nil {
+		sa.Threshold = *override.FailThreshold
+	}
 
 	//-1 is a special number meaning no threshold.
 	if sa.Threshold != -1 {
@@ -87,10 +94,8 @@ func (sa *SmartNvmeAttribute) PopulateAttributeStatus() *SmartNvmeAttribute {
 			}
 		}
 	}
-	if sa.AttributeId == "critical_warning" && sa.Value != 0 {
-		sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusFailedSmart)
-	}
 	//TODO: eventually figure out the critical_warning bits and determine correct error messages here.
+	markPassedOverride(&sa.Status, &sa.StatusReason, override)
 
 	return sa
 }
