@@ -114,7 +114,7 @@ func (sa *SmartAtaAttribute) Inflate(key string, val interface{}) {
 
 // populate attribute status, using SMART Thresholds & Observed Metadata
 // Chainable
-func (sa *SmartAtaAttribute) PopulateAttributeStatus() *SmartAtaAttribute {
+func (sa *SmartAtaAttribute) PopulateAttributeStatus(override *pkg.AttributeOverride) *SmartAtaAttribute {
 	if sa.isFailingNow() {
 		//this attribute has previously failed
 		sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusFailedSmart)
@@ -127,15 +127,20 @@ func (sa *SmartAtaAttribute) PopulateAttributeStatus() *SmartAtaAttribute {
 		sa.StatusReason += "Attribute has previously failed manufacturer SMART threshold"
 	}
 
-	sa.ValidateThreshold()
+	sa.ValidateThreshold(override)
+	markPassedOverride(&sa.Status, &sa.StatusReason, override)
 
 	return sa
 }
 
 // compare the attribute (raw, normalized, transformed) value to observed thresholds, and update status if necessary
-func (sa *SmartAtaAttribute) ValidateThreshold() {
+func (sa *SmartAtaAttribute) ValidateThreshold(override *pkg.AttributeOverride) {
 	smartMetadata, ok := thresholds.AtaMetadata[sa.AttributeId]
-	if !ok {
+	if override != nil {
+		smartMetadata.ObservedThresholds = overrideBuckets(override)
+		// the critical rules have no warn tier, which would make a warn threshold unreachable
+		smartMetadata.Critical = false
+	} else if !ok {
 		return
 	}
 

@@ -68,3 +68,9 @@ const (
 	//shortcut
 	MetricsStatusThresholdBoth MetricsStatusThreshold = 3
 )
+
+// set when a user-configured override let an attribute (or every overridden attribute of a
+// device) pass, so the frontend can explain an otherwise surprising pass
+const AttributeStatusPassedOverride AttributeStatus = 8
+
+const DeviceStatusPassedOverride DeviceStatus = 8
