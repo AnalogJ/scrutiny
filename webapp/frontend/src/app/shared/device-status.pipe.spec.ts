@@ -26,6 +26,22 @@ describe('DeviceStatusPipe', () => {
         });
 
         const testCases = [
+            // The passed-by-override bit (8) isn't a failure bit. It must be masked out before the
+            // status lookup, otherwise the value falls outside the table and renders undefined.
+            {
+                'deviceStatus': 8, // passing, decided by an override
+                'hasSmartResults': true,
+                'threshold': MetricsStatusThreshold.Both,
+                'includeReason': false,
+                'result': 'passed'
+            },
+            {
+                'deviceStatus': 8,
+                'hasSmartResults': true,
+                'threshold': MetricsStatusThreshold.Both,
+                'includeReason': true,
+                'result': 'passed'
+            },
             {
                 'deviceStatus': 10000, // invalid status
                 'hasSmartResults': false,

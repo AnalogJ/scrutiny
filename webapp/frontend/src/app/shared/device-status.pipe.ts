@@ -69,3 +69,9 @@ export class DeviceStatusPipe implements PipeTransform {
     }
 
 }
+
+// A non-zero device_status doesn't imply a failure, since it also carries the passed-by-override
+// bit (see constants.go).
+export function deviceStatusFailureBits(deviceStatus: number): number {
+    return deviceStatus & MetricsStatusThreshold.Both
+}
