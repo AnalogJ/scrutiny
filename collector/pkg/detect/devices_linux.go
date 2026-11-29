@@ -9,6 +9,7 @@ import (
 	"github.com/analogj/scrutiny/collector/pkg/common/shell"
 	"github.com/analogj/scrutiny/collector/pkg/models"
 	"github.com/jaypipes/ghw"
+	"golang.org/x/sys/unix"
 )
 
 func DevicePrefix() string {
@@ -38,8 +39,9 @@ func (d *Detect) Info(detectedDevices []models.Device) ([]models.Device, []Devic
 func (d *Detect) wwnFallback(detectedDevice *models.Device) {
 	block, err := ghw.Block()
 	if err == nil {
+		kernelName := kernelBlockName(DevicePrefix()+detectedDevice.DeviceName, detectedDevice.DeviceName)
 		for _, disk := range block.Disks {
-			if disk.Name == detectedDevice.DeviceName && strings.ToLower(disk.WWN) != "unknown" {
+			if disk.Name == kernelName && strings.ToLower(disk.WWN) != "unknown" {
 				d.Logger.Debugf("Found matching block device. WWN: %s", disk.WWN)
 				detectedDevice.WWN = disk.WWN
 				break
@@ -51,6 +53,26 @@ func (d *Detect) wwnFallback(detectedDevice *models.Device) {
 	detectedDevice.WWN = strings.ToLower(detectedDevice.WWN)
 }
 
+// kernelBlockName returns the kernel name of the block device at devicePath,
+// as used under /sys/class/block, or fallback if it can't be resolved.
+//
+// sysfs always uses the host's names, but in a container a device node can be
+// mapped from a different host device, e.g. `/dev/disk/by-id/nvme-...:/dev/nvme0n1`
+// while that drive is nvme2n1 on the host. Looking sysfs up by the node's name
+// would then read another drive's data, so go through its major:minor instead.
+func kernelBlockName(devicePath string, fallback string) string {
+	var st unix.Stat_t
+	if err := unix.Stat(devicePath, &st); err != nil || st.Mode&unix.S_IFMT != unix.S_IFBLK {
+		return fallback
+	}
+	rdev := uint64(st.Rdev)
+	target, err := os.Readlink(fmt.Sprintf("/sys/dev/block/%d:%d", unix.Major(rdev), unix.Minor(rdev)))
+	if err != nil {
+		return fallback
+	}
+	return filepath.Base(target)
+}
+
 // as discussed in
 // - https://github.com/AnalogJ/scrutiny/issues/225
 // - https://github.com/jaypipes/ghw/issues/59#issue-361915216
@@ -58,7 +80,8 @@ func (d *Detect) wwnFallback(detectedDevice *models.Device) {
 func populateUdevInfo(detectedDevice *models.Device) error {
 	// Get device major:minor numbers
 	// `cat /sys/class/block/sda/dev`
-	devNo, err := os.ReadFile(filepath.Join("/sys/class/block/", detectedDevice.DeviceName, "dev"))
+	kernelName := kernelBlockName(DevicePrefix()+detectedDevice.DeviceName, detectedDevice.DeviceName)
+	devNo, err := os.ReadFile(filepath.Join("/sys/class/block/", kernelName, "dev"))
 	if err != nil {
 		return err
 	}
