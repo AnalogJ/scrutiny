@@ -11,6 +11,8 @@ in `docs/guides/` or elsewhere) it will be linked here.
   - [Hub/Spoke Deployment - Collector](./INSTALL_SYNOLOGY_COLLECTOR.md)
   - [Omnibus Deployment](https://drfrankenstein.co.uk/2022/07/28/scrutiny-in-docker-on-a-synology-nas) -  Docker Package
   - [Omnibus Deployment](https://drfrankenstein.co.uk/scrutiny-in-container-manager-on-a-synology-nas/) -  Container Manager Package
+- [x] UniFi UNAS (and other appliances with SSH + smartctl)
+  - [Agentless Collection (over SSH)](./AGENTLESS_COLLECTION.md)
 - [ ] OMV
 - [ ] Amahi
 - [ ] Running in a LXC container
