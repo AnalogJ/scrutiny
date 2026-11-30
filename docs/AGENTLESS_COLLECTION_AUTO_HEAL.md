@@ -76,9 +76,10 @@ Then point the cron entry at the script instead of the collector:
 25 4 * * * root /opt/scrutiny/remote/collect.sh >> /var/log/scrutiny-remote.log 2>&1
 ```
 
-> NOTE: The script appends the exact restricted line, and only if that line is missing, so repeat runs don't add
-> duplicates. It doesn't use `ssh-copy-id`: that copies the plain key without the `restrict,command=` options, so
-> the key would have full access until the line was fixed.
+> NOTE: The key never exists on the device without its restriction: the script writes the full restricted line in
+> one step, and only if that exact line is missing, so repeat runs don't add duplicates. It doesn't use
+> `ssh-copy-id`, because that installs the plain key, with full root access, and the restriction would have to be
+> added afterwards.
 
 
 ## Notes
