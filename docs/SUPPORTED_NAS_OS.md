@@ -3,7 +3,9 @@
 These are the officially supported NAS OS's (with documentation and setup guides). Once a guide is created (
 in `docs/guides/` or elsewhere) it will be linked here.
 
-- [x] [freenas/truenas](https://blog.stefandroid.com/2022/01/14/smart-scrutiny.html)
+- [x] freenas/truenas
+  - [TrueNAS CORE](https://blog.stefandroid.com/2022/01/14/smart-scrutiny.html)
+  - [TrueNAS SCALE](./INSTALL_TRUENAS_SCALE.md)
 - [x] [unraid](./INSTALL_UNRAID.md)
 - [ ] ESXI
 - [ ] Proxmox
