@@ -564,6 +564,9 @@ func ignorePastRetentionPolicyError(err error) error {
 	return err
 }
 
+// wwn comes from the API, so it must not be able to break out of a Flux string literal.
+var fluxStringEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `${`, `\${`)
+
 func m20260216155600_ChangeInfluxDBTags(sr *scrutinyRepository, ctx context.Context, wwnToUUID map[string]string) error {
 	bucket := sr.appConfig.GetString("web.influxdb.bucket")
 	org := sr.appConfig.GetString("web.influxdb.org")
@@ -619,7 +622,7 @@ func m20260216155600_ChangeInfluxDBTags(sr *scrutinyRepository, ctx context.Cont
 					|> drop(columns: ["device_wwn"])
 					|> set(key: "scrutiny_uuid", value: "%s")
 					|> to(bucket: "%s")
-				`, bucketName, wwn, batchSize, offset, scrutinyUUID, newBucketName)
+				`, bucketName, fluxStringEscaper.Replace(wwn), batchSize, offset, scrutinyUUID, newBucketName)
 
 				result, err := sr.influxQueryApi.Query(ctx, queryStr)
 				if err != nil {
