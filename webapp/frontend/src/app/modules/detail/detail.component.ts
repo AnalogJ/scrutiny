@@ -90,6 +90,7 @@ export class DetailComponent implements OnInit, AfterViewInit, OnDestroy {
     private systemPrefersDark: boolean;
 
     readonly humanizeDuration = humanizeDuration;
+    readonly AttributeStatusPassedOverride = AttributeStatusPassedOverride;
 
     deviceStatusForModelWithThreshold = DeviceStatusPipe.deviceStatusForModelWithThreshold
     deviceStatusFailureBits = deviceStatusFailureBits
