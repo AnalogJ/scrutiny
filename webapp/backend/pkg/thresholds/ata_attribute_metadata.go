@@ -689,6 +689,24 @@ var AtaMetadata = map[int]AtaAttributeMetadata{
 					return int64(int_pieces[2])
 				}
 			}
+			// Some drives (Seagate SATA behind a SAS expander) report the same
+			// three packed 16-bit counters as a single decimal instead, e.g.
+			// 4295032833 = 0x0001_0001_0001. Unpack them and use the highest
+			// counter, otherwise one timeout event is scored as 4.2 billion.
+			if rawValue > 0xFFFF {
+				counters := [3]int64{
+					rawValue & 0xFFFF,
+					(rawValue >> 16) & 0xFFFF,
+					(rawValue >> 32) & 0xFFFF,
+				}
+				highest := counters[0]
+				for _, counter := range counters[1:] {
+					if counter > highest {
+						highest = counter
+					}
+				}
+				return highest
+			}
 			return rawValue
 		},
 		ObservedThresholds: []ObservedThreshold{
