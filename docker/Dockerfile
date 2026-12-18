@@ -16,6 +16,7 @@ RUN make binary-frontend
 FROM golang:1.27-trixie as backendbuild
 ARG TARGETOS
 ARG TARGETARCH
+ARG VERSION_INFO
 
 WORKDIR /go/src/github.com/analogj/scrutiny
 COPY --link Makefile /go/src/github.com/analogj/scrutiny/
@@ -32,7 +33,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive \
 # names are pinned too, since the Makefile appends -$(GOOS)-$(GOARCH) to whichever
 # one isn't already overridden on the command line, which would break the COPY
 # --from=backendbuild steps below
-RUN make binary-clean binary-all WEB_BINARY_NAME=scrutiny COLLECTOR_BINARY_NAME=scrutiny-collector-metrics GOOS=$TARGETOS GOARCH=$TARGETARCH
+RUN make binary-clean binary-all WEB_BINARY_NAME=scrutiny COLLECTOR_BINARY_NAME=scrutiny-collector-metrics GOOS=$TARGETOS GOARCH=$TARGETARCH VERSION_INFO=$VERSION_INFO
 
 
 ######## Build smartmontools from source

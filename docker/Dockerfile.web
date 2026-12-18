@@ -15,6 +15,7 @@ RUN make binary-frontend
 FROM golang:1.27-trixie as backendbuild
 ARG TARGETOS
 ARG TARGETARCH
+ARG VERSION_INFO
 
 WORKDIR /go/src/github.com/analogj/scrutiny
 COPY --link Makefile /go/src/github.com/analogj/scrutiny/
@@ -26,7 +27,7 @@ RUN apt-get update && apt-get install -y file && rm -rf /var/lib/apt/lists/*
 # this stage isn't pinned to --platform=$BUILDPLATFORM, so buildx already runs it
 # natively/emulated per target platform; GOOS/GOARCH here only feed the version
 # banner's ldflags (main.goos/main.goarch), not cross-compilation
-RUN make binary-clean binary-all WEB_BINARY_NAME=scrutiny GOOS=$TARGETOS GOARCH=$TARGETARCH
+RUN make binary-clean binary-all WEB_BINARY_NAME=scrutiny GOOS=$TARGETOS GOARCH=$TARGETARCH VERSION_INFO=$VERSION_INFO
 
 
 ######## Combine build artifacts in runtime image
