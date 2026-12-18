@@ -5,6 +5,7 @@ services:
     image: ghcr.io/analogj/scrutiny:nightly-omnibus
     cap_add:
       - SYS_RAWIO
+      - SYS_ADMIN # only needed if also tracking NVMe drives
     ports:
       - "8080:8080" # webapp
       - "8086:8086" # influxDB admin
@@ -15,3 +16,4 @@ services:
     devices:
       - "/dev/sda"
       - "/dev/sdb"
+      - "/dev/nvme0n1p1:/dev/nvme0" # omit "...nXpX" for container path
