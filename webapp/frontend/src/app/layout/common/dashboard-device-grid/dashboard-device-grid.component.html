@@ -1,0 +1,79 @@
+<div class="bg-card rounded shadow-md overflow-hidden" *ngIf="config">
+    <div class="flex items-center h-10 px-4 text-sm text-secondary">
+        <span>{{ rows.length === allRows.length ? rows.length : rows.length + ' of ' + allRows.length }} drives</span>
+        <button class="clear-filters ml-4" type="button" *ngIf="hasFilters" (click)="clearFilters()">Clear filters</button>
+    </div>
+
+    <div class="grid-scroll">
+        <table mat-table
+               matSort
+               matSortDisableClear
+               class="w-full"
+               [matSortActive]="sort.active"
+               [matSortDirection]="sort.direction"
+               (matSortChange)="onSortChange($event)"
+               [dataSource]="rows"
+               [trackBy]="trackByDevice">
+
+            <ng-container *ngFor="let column of columns" [matColumnDef]="column.key">
+                <th mat-header-cell mat-sort-header *matHeaderCellDef
+                    [arrowPosition]="column.numeric ? 'before' : 'after'"
+                    [class.numeric]="column.numeric">{{ column.label }}</th>
+                <td mat-cell *matCellDef="let row"
+                    [class.numeric]="column.numeric"
+                    [ngClass]="row.cells[column.key].cssClass"
+                    [title]="row.cells[column.key].tooltip || ''">
+                    <a *ngIf="column.key === 'device'; else plainCell"
+                       class="device-link"
+                       [routerLink]="'/device/' + row.device.scrutiny_uuid">{{ row.cells.device.text }}</a>
+                    <ng-template #plainCell>{{ row.cells[column.key].text }}</ng-template>
+                </td>
+            </ng-container>
+
+            <ng-container *ngFor="let column of columns" [matColumnDef]="'filter_' + column.key">
+                <th mat-header-cell *matHeaderCellDef>
+                    <select *ngIf="column.filter === 'select'; else inputFilter"
+                            [attr.aria-label]="'Filter ' + column.label"
+                            [class.active]="filters[column.key]"
+                            [ngModel]="filters[column.key]"
+                            (ngModelChange)="onFilterChange(column, $event)">
+                        <option value="">All</option>
+                        <option *ngFor="let option of filterOptions[column.key]" [value]="option">{{ option }}</option>
+                    </select>
+                    <ng-template #inputFilter>
+                        <input type="text"
+                               autocomplete="off"
+                               [attr.aria-label]="'Filter ' + column.label"
+                               [attr.aria-invalid]="isFilterInvalid(column)"
+                               [class.active]="filters[column.key]"
+                               [class.invalid]="isFilterInvalid(column)"
+                               [placeholder]="column.placeholder ? column.placeholder(config) : 'contains'"
+                               [title]="column.filterHint ? 'A number of ' + column.filterHint(config) + ', or with <, <=, > or >=' : ''"
+                               [ngModel]="filters[column.key]"
+                               (ngModelChange)="onFilterChange(column, $event)">
+                    </ng-template>
+                </th>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td mat-cell *matCellDef="let row" class="actions">
+                    <app-dashboard-device-menu (deviceArchived)="onDeviceArchived($event)"
+                                               (deviceUnarchived)="onDeviceUnarchived($event)"
+                                               (deviceDeleted)="onDeviceDeleted($event)"
+                                               [device]="row.device"></app-dashboard-device-menu>
+                </td>
+            </ng-container>
+            <ng-container matColumnDef="filter_actions">
+                <th mat-header-cell *matHeaderCellDef></th>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="columnKeys; sticky: true"></tr>
+            <tr mat-header-row *matHeaderRowDef="filterKeys; sticky: true" class="filter-row"></tr>
+            <tr mat-row *matRowDef="let row; columns: columnKeys" [class.archived]="row.device.archived"></tr>
+            <tr *matNoDataRow>
+                <td class="no-match" [attr.colspan]="columnKeys.length">No drives match the filters</td>
+            </tr>
+        </table>
+    </div>
+</div>

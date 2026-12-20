@@ -1,0 +1,92 @@
+// Colors are translucent or inherited, so that the grid works on both the light and the dark theme
+$line: rgba(128, 128, 128, 0.25);
+
+.grid-scroll {
+    // scroll a table that is too wide, instead of letting it stretch the page
+    width: 0;
+    min-width: 100%;
+    max-height: 75vh;
+    overflow: auto;
+}
+
+.mat-header-row,
+.mat-row {
+    height: 32px;
+}
+
+.mat-header-cell,
+.mat-cell {
+    padding: 0 6px;
+    border-bottom: 1px solid $line;
+    font-size: 12px;
+    white-space: nowrap;
+
+    // mat-table only pads the outer cells
+    &:first-of-type {
+        padding-left: 16px;
+    }
+
+    &.numeric {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.mat-row:hover {
+    background: rgba(128, 128, 128, 0.12);
+}
+
+.mat-row.archived {
+    opacity: 0.6;
+}
+
+.device-link:hover {
+    text-decoration: underline;
+}
+
+.filter-row {
+    input,
+    select {
+        width: 100%;
+        min-width: 52px;
+        height: 24px;
+        padding: 0 4px;
+        border: 1px solid $line;
+        border-radius: 3px;
+        background: transparent;
+        color: inherit;
+        font-size: 12px;
+        font-weight: 400;
+
+        &.active {
+            border-color: currentColor;
+        }
+
+        &.invalid {
+            border-color: #f05252;
+        }
+    }
+
+    // the opened list doesn't inherit the theme
+    option {
+        background: #fff;
+        color: #252f3f;
+    }
+}
+
+.clear-filters {
+    text-decoration: underline;
+}
+
+.no-match {
+    padding: 24px 16px;
+    text-align: center;
+}
+
+// keep the rows at the height of their text
+.actions ::ng-deep .mat-icon-button {
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+    line-height: 28px;
+}

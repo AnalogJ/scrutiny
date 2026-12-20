@@ -25,34 +25,10 @@
         <div class="ml-auto" *ngIf="deviceSummary.device">
             <mat-icon *ngIf="deviceSummary.device.archived"
                       [svgIcon]="'archive'"></mat-icon>
-            <button mat-icon-button
-                    [matMenuTriggerFor]="previousStatementMenu">
-                <mat-icon [svgIcon]="'more_vert'"></mat-icon>
-            </button>
-            <mat-menu #previousStatementMenu="matMenu">
-                <a mat-menu-item [routerLink]="'/device/'+ deviceSummary.device.scrutiny_uuid">
-                                <span class="flex items-center">
-                                    <mat-icon class="icon-size-20 mr-3"
-                                              [svgIcon]="'assessment'"></mat-icon>
-                                    <span>View Details</span>
-                                </span>
-                </a>
-                <a mat-menu-item
-                   (click)="openArchiveDialog()">
-                                <span class="flex items-center">
-                                    <mat-icon class="icon-size-20 mr-3"
-                                              [svgIcon]="deviceSummary.device.archived ? 'unarchive':'archive'"></mat-icon>
-                                    <span>{{deviceSummary.device.archived ? "Unarchive" : "Archive"}} Device</span>
-                                </span>
-                </a>
-                <a mat-menu-item (click)="openDeleteDialog()">
-                                <span class="flex items-center">
-                                    <mat-icon class="icon-size-20 mr-3"
-                                              [svgIcon]="'delete_forever'"></mat-icon>
-                                    <span>Delete Device</span>
-                                </span>
-                </a>
-            </mat-menu>
+            <app-dashboard-device-menu (deviceArchived)="deviceArchived.emit($event)"
+                                       (deviceUnarchived)="deviceUnarchived.emit($event)"
+                                       (deviceDeleted)="deviceDeleted.emit($event)"
+                                       [device]="deviceSummary.device"></app-dashboard-device-menu>
         </div>
     </div>
     <div class="flex flex-row flex-wrap mt-4 -mx-6">

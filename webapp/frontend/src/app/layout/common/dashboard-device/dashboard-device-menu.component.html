@@ -1,0 +1,28 @@
+<button mat-icon-button
+        [matMenuTriggerFor]="deviceMenu">
+    <mat-icon [svgIcon]="'more_vert'"></mat-icon>
+</button>
+<mat-menu #deviceMenu="matMenu">
+    <a mat-menu-item [routerLink]="'/device/'+ device.scrutiny_uuid">
+                    <span class="flex items-center">
+                        <mat-icon class="icon-size-20 mr-3"
+                                  [svgIcon]="'assessment'"></mat-icon>
+                        <span>View Details</span>
+                    </span>
+    </a>
+    <a mat-menu-item
+       (click)="openArchiveDialog()">
+                    <span class="flex items-center">
+                        <mat-icon class="icon-size-20 mr-3"
+                                  [svgIcon]="device.archived ? 'unarchive':'archive'"></mat-icon>
+                        <span>{{device.archived ? "Unarchive" : "Archive"}} Device</span>
+                    </span>
+    </a>
+    <a mat-menu-item (click)="openDeleteDialog()">
+                    <span class="flex items-center">
+                        <mat-icon class="icon-size-20 mr-3"
+                                  [svgIcon]="'delete_forever'"></mat-icon>
+                        <span>Delete Device</span>
+                    </span>
+    </a>
+</mat-menu>

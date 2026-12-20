@@ -4,13 +4,8 @@ import {takeUntil} from 'rxjs/operators';
 import {AppConfig} from 'app/core/config/app.config';
 import {ScrutinyConfigService} from 'app/core/config/scrutiny-config.service';
 import {Subject} from 'rxjs';
-import {MatDialog} from '@angular/material/dialog';
-import {DashboardDeviceDeleteDialogComponent} from 'app/layout/common/dashboard-device-delete-dialog/dashboard-device-delete-dialog.component';
-import {DeviceTitlePipe} from 'app/shared/device-title.pipe';
 import {DeviceSummaryModel} from 'app/core/models/device-summary-model';
 import {DeviceStatusPipe} from 'app/shared/device-status.pipe';
-import {DashboardDeviceArchiveDialogComponent} from '../dashboard-device-archive-dialog/dashboard-device-archive-dialog.component';
-import {DashboardDeviceArchiveDialogService} from '../dashboard-device-archive-dialog/dashboard-device-archive-dialog.service';
 
 @Component({
     selector: 'app-dashboard-device',
@@ -21,8 +16,6 @@ export class DashboardDeviceComponent implements OnInit {
 
     constructor(
         private _configService: ScrutinyConfigService,
-        private _archiveService: DashboardDeviceArchiveDialogService,
-        public dialog: MatDialog,
     ) {
         // Set the private defaults
         this._unsubscribeAll = new Subject();
@@ -71,44 +64,5 @@ export class DashboardDeviceComponent implements OnInit {
         } else {
             return ''
         }
-    }
-
-    openArchiveDialog(): void {
-        if(this.deviceSummary.device.archived){
-            this._archiveService.unarchiveDevice(this.deviceSummary.device.scrutiny_uuid).subscribe((result) => {
-                if(result) {
-                    this.deviceUnarchived.emit(this.deviceSummary.device.scrutiny_uuid)
-                }
-            })
-            return;
-        }
-        const dialogRef = this.dialog.open(DashboardDeviceArchiveDialogComponent, {
-            data: {
-                scrutiny_uuid: this.deviceSummary.device.scrutiny_uuid,
-                title: DeviceTitlePipe.deviceTitleWithFallback(this.deviceSummary.device, this.config.dashboard_display)
-            }
-        });
-        dialogRef.afterClosed().subscribe(result => {
-            if(result) {
-                this.deviceArchived.emit(this.deviceSummary.device.scrutiny_uuid);
-            }
-        })
-    }
-
-    openDeleteDialog(): void {
-        const dialogRef = this.dialog.open(DashboardDeviceDeleteDialogComponent, {
-            // width: '250px',
-            data: {
-                scrutiny_uuid: this.deviceSummary.device.scrutiny_uuid,
-                title: DeviceTitlePipe.deviceTitleWithFallback(this.deviceSummary.device, this.config.dashboard_display)
-            }
-        });
-
-        dialogRef.afterClosed().subscribe(result => {
-            console.log('The dialog was closed', result);
-            if (result.success) {
-                this.deviceDeleted.emit(this.deviceSummary.device.scrutiny_uuid)
-            }
-        });
     }
 }

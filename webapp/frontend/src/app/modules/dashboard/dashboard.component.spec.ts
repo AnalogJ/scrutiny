@@ -4,6 +4,7 @@ import {DashboardComponent} from './dashboard.component';
 import {DashboardService} from './dashboard.service';
 import {ScrutinyConfigService} from 'app/core/config/scrutiny-config.service';
 import {DeviceSummaryModel} from 'app/core/models/device-summary-model';
+import {DashboardViewStateService} from './dashboard-view-state.service';
 
 describe('DashboardComponent', () => {
     let component: DashboardComponent;
@@ -22,6 +23,7 @@ describe('DashboardComponent', () => {
             jasmine.createSpyObj('ScrutinyConfigService', ['config']) as ScrutinyConfigService,
             jasmine.createSpyObj('MatDialog', ['open']) as MatDialog,
             jasmine.createSpyObj('Router', ['navigate']) as Router,
+            new DashboardViewStateService(),
         );
     });
 

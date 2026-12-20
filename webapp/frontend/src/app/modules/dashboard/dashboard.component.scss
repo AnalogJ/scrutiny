@@ -30,3 +30,15 @@ example {
         max-width:500px;
     }
 }
+
+// same height as the stroked buttons next to it
+.dashboard-view-toggle .mat-button-toggle-label-content {
+    display: flex;
+    align-items: center;
+    height: 38px;
+}
+
+// the theme's own color can't be told apart on dark
+.dashboard-view-toggle .mat-button-toggle-checked {
+    background: rgba(128, 128, 128, 0.35);
+}

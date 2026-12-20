@@ -1,6 +1,7 @@
 import {async, ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {DashboardDeviceComponent} from './dashboard-device.component';
+import {DashboardDeviceMenuComponent} from './dashboard-device-menu.component';
 import {MatDialog} from '@angular/material/dialog';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
@@ -42,7 +43,7 @@ describe('DashboardDeviceComponent', () => {
                 {provide: TREO_APP_CONFIG, useValue: {dashboard_display: 'name', metrics: {status_threshold: 3}}},
                 {provide: ScrutinyConfigService, useValue: configService}
             ],
-            declarations: [DashboardDeviceComponent]
+            declarations: [DashboardDeviceComponent, DashboardDeviceMenuComponent]
         })
             .compileComponents();
     }));

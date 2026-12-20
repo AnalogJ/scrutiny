@@ -30,6 +30,17 @@
                                   [svgIcon]="'tune'"></mat-icon>
                         <span class="ml-2">Settings</span>
                     </button>
+                    <mat-button-toggle-group class="dashboard-view-toggle ml-2 xs:hidden"
+                                             aria-label="Dashboard view"
+                                             [value]="viewState.view"
+                                             (change)="viewState.view=$event.value">
+                        <mat-button-toggle value="grid" matTooltip="Grid view" aria-label="Grid view">
+                            <mat-icon class="icon-size-20" [svgIcon]="'view_list'"></mat-icon>
+                        </mat-button-toggle>
+                        <mat-button-toggle value="tiles" matTooltip="Tile view" aria-label="Tile view">
+                            <mat-icon class="icon-size-20" [svgIcon]="'view_module'"></mat-icon>
+                        </mat-button-toggle>
+                    </mat-button-toggle-group>
 
                     <!-- Actions menu (visible on xs) -->
                     <div class="hidden xs:flex">
@@ -55,25 +66,40 @@
                                           [svgIcon]="'tune'"></mat-icon>
                                 <span class="ml-2">Settings</span>
                             </button>
+                            <button mat-menu-item (click)="viewState.view=(viewState.view === 'grid' ? 'tiles' : 'grid')">
+                                <mat-icon class="icon-size-20"
+                                          [svgIcon]="viewState.view === 'grid' ? 'view_module' : 'view_list'"></mat-icon>
+                                <span class="ml-2">{{ viewState.view === 'grid' ? 'Tile view' : 'Grid view' }}</span>
+                            </button>
                         </mat-menu>
                     </div>
                 </div>
             </div>
 
 
-            <div class="flex flex-wrap w-full" *ngFor="let hostId of hostGroups | keyvalue">
-                <h3 class="ml-4" *ngIf="hostId.key && hostGroupHasVisibleDevices(hostId.value)">{{ hostId.key }}</h3>
-                <div class="flex flex-wrap w-full">
-                    <ng-container *ngFor="let deviceSummary of (deviceSummariesForHostGroup(hostId.value) | deviceSort:config.dashboard_sort:config.dashboard_display )">
-                        <app-dashboard-device *ngIf="isDeviceVisible(deviceSummary)"
-                                              (deviceArchived)="onDeviceArchived($event)"
-                                              (deviceUnarchived)="onDeviceUnarchived($event)"
-                                              (deviceDeleted)="onDeviceDeleted($event)"
-                                              class="flex gt-sm:w-1/2 min-w-80 p-4"
-                                              [deviceSummary]="deviceSummary"></app-dashboard-device>
-                    </ng-container>
+            <app-dashboard-device-grid *ngIf="viewState.view === 'grid'; else tileView"
+                                       class="block w-full p-4"
+                                       [summaryData]="summaryData"
+                                       [showArchived]="showArchived"
+                                       (deviceArchived)="onDeviceArchived($event)"
+                                       (deviceUnarchived)="onDeviceUnarchived($event)"
+                                       (deviceDeleted)="onDeviceDeleted($event)"></app-dashboard-device-grid>
+
+            <ng-template #tileView>
+                <div class="flex flex-wrap w-full" *ngFor="let hostId of hostGroups | keyvalue">
+                    <h3 class="ml-4" *ngIf="hostId.key && hostGroupHasVisibleDevices(hostId.value)">{{ hostId.key }}</h3>
+                    <div class="flex flex-wrap w-full">
+                        <ng-container *ngFor="let deviceSummary of (deviceSummariesForHostGroup(hostId.value) | deviceSort:config.dashboard_sort:config.dashboard_display )">
+                            <app-dashboard-device *ngIf="isDeviceVisible(deviceSummary)"
+                                                  (deviceArchived)="onDeviceArchived($event)"
+                                                  (deviceUnarchived)="onDeviceUnarchived($event)"
+                                                  (deviceDeleted)="onDeviceDeleted($event)"
+                                                  class="flex gt-sm:w-1/2 min-w-80 p-4"
+                                                  [deviceSummary]="deviceSummary"></app-dashboard-device>
+                        </ng-container>
+                    </div>
                 </div>
-            </div>
+            </ng-template>
 
 
             <!-- Drive Temperatures -->

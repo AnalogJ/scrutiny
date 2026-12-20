@@ -19,6 +19,7 @@ import {Router} from '@angular/router';
 import {TemperaturePipe} from 'app/shared/temperature.pipe';
 import {DeviceTitlePipe} from 'app/shared/device-title.pipe';
 import {DeviceSummaryModel} from 'app/core/models/device-summary-model';
+import {DashboardViewStateService} from 'app/modules/dashboard/dashboard-view-state.service';
 
 @Component({
     selector       : 'example',
@@ -47,12 +48,14 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy
      * @param {ScrutinyConfigService} _configService
      * @param {MatDialog} dialog
      * @param {Router} router
+     * @param {DashboardViewStateService} viewState
      */
     constructor(
         private _dashboardService: DashboardService,
         private _configService: ScrutinyConfigService,
         public dialog: MatDialog,
         private router: Router,
+        public viewState: DashboardViewStateService,
     )
     {
         // Set the private defaults
