@@ -115,6 +115,10 @@ func (sa *SmartAtaAttribute) Inflate(key string, val interface{}) {
 // populate attribute status, using SMART Thresholds & Observed Metadata
 // Chainable
 func (sa *SmartAtaAttribute) PopulateAttributeStatus(override *pkg.AttributeOverride) *SmartAtaAttribute {
+	return sa.populateAttributeStatus(override, false)
+}
+
+func (sa *SmartAtaAttribute) populateAttributeStatus(override *pkg.AttributeOverride, isSolidState bool) *SmartAtaAttribute {
 	if sa.isFailingNow() {
 		//this attribute has previously failed
 		sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusFailedSmart)
@@ -125,6 +129,13 @@ func (sa *SmartAtaAttribute) PopulateAttributeStatus(override *pkg.AttributeOver
 	} else if strings.EqualFold(sa.WhenFailed, pkg.AttributeWhenFailedInThePast) {
 		sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusWarningScrutiny)
 		sa.StatusReason += "Attribute has previously failed manufacturer SMART threshold"
+	}
+
+	// Backblaze observed failure rates are derived from spinning HDDs. On solid-state
+	// drives (rotation_rate == 0), skip those HDD thresholds unless an explicit override
+	// is configured.
+	if isSolidState && override == nil {
+		return sa
 	}
 
 	sa.ValidateThreshold(override)

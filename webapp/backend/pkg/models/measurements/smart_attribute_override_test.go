@@ -199,6 +199,10 @@ func TestSmart_FromCollectorSmartInfo_Overrides(t *testing.T) {
 		require.NoError(t, err)
 		var info collector.SmartInfo
 		require.NoError(t, json.Unmarshal(raw, &info))
+		// The legacy fixture was captured from an SSD (rotation_rate: 0), which now skips
+		// Backblaze observed thresholds; set a spinning rate to exercise HDD override grading.
+		rpm := 7200
+		info.RotationRate = &rpm
 		return info
 	}
 
