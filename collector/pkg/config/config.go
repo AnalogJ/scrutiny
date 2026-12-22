@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -169,8 +170,15 @@ func (c *configuration) GetDeviceOverrides() []models.ScanOverride {
 
 func (c *configuration) getDeviceOverride(deviceName string) (models.ScanOverride, bool) {
 	//device files are matched case-insensitively, and the first entry for a device wins.
-	for _, deviceOverride := range c.GetDeviceOverrides() {
+	deviceOverrides := c.GetDeviceOverrides()
+	for _, deviceOverride := range deviceOverrides {
 		if strings.EqualFold(deviceName, deviceOverride.Device) {
+			return deviceOverride, true
+		}
+	}
+
+	for _, deviceOverride := range deviceOverrides {
+		if resolvedDevice, err := filepath.EvalSymlinks(deviceOverride.Device); err == nil && strings.EqualFold(deviceName, resolvedDevice) {
 			return deviceOverride, true
 		}
 	}

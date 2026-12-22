@@ -4,7 +4,9 @@ import (
 	"github.com/analogj/scrutiny/collector/pkg/config"
 	"github.com/analogj/scrutiny/collector/pkg/models"
 	"github.com/stretchr/testify/require"
+	"os"
 	"path"
+	"path/filepath"
 	"testing"
 )
 
@@ -194,6 +196,35 @@ func TestConfiguration_HasDeviceTypeOverride(t *testing.T) {
 	//assert
 	require.True(t, testConfig.HasDeviceTypeOverride("/dev/SDA"), "should match a configured device case-insensitively")
 	require.False(t, testConfig.HasDeviceTypeOverride("/dev/sdb"), "should not match an unconfigured device")
+}
+
+func TestConfiguration_SymlinkedDeviceOverride_KeepsTypeAndCommands(t *testing.T) {
+	t.Parallel()
+
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	deviceFile := filepath.Join(dir, "sda")
+	byPathFile := filepath.Join(dir, "pci-0000:00:17.0-ata-1")
+	require.NoError(t, os.WriteFile(deviceFile, nil, 0o600))
+	require.NoError(t, os.Symlink(deviceFile, byPathFile))
+
+	configFile := filepath.Join(dir, "collector.yaml")
+	require.NoError(t, os.WriteFile(configFile, []byte(`version: 1
+devices:
+  - device: `+byPathFile+`
+    type: scsi
+    commands:
+      metrics_info_args: "--info --json -T permissive"
+      metrics_smart_args: "--xall --json -T permissive"
+`), 0o600))
+
+	testConfig, _ := config.Create()
+	require.NoError(t, testConfig.ReadConfig(configFile))
+
+	require.True(t, testConfig.HasDeviceTypeOverride(deviceFile))
+	require.Equal(t, "--info --json -T permissive", testConfig.GetCommandMetricsInfoArgs(deviceFile))
+	require.Equal(t, "--xall --json -T permissive", testConfig.GetCommandMetricsSmartArgs(deviceFile))
+	require.False(t, testConfig.HasDeviceTypeOverride(filepath.Join(dir, "sdb")))
 }
 
 func TestConfiguration_HasDeviceTypeOverride_WithoutDeviceType(t *testing.T) {
