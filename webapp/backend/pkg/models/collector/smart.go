@@ -33,8 +33,9 @@ type SmartInfo struct {
 	UserCapacity      UserCapacity `json:"user_capacity"`
 	LogicalBlockSize  int          `json:"logical_block_size"`
 	PhysicalBlockSize int          `json:"physical_block_size"`
-	RotationRate      int          `json:"rotation_rate"`
-	FormFactor        struct {
+	// Pointer so that an omitted rotation_rate can be told apart from 0 (solid state).
+	RotationRate *int `json:"rotation_rate"`
+	FormFactor   struct {
 		AtaValue int    `json:"ata_value"`
 		Name     string `json:"name"`
 	} `json:"form_factor"`
@@ -297,6 +298,10 @@ func (s *SmartSupport) UnmarshalJSON(data []byte) error {
 
 func (s SmartSupport) Supported() bool {
 	return s.Available && s.Enabled
+}
+
+func (s *SmartInfo) IsSolidState() bool {
+	return s.RotationRate != nil && *s.RotationRate == 0
 }
 
 // Capacity finds the total capacity of the device in bytes, or 0 if unknown.

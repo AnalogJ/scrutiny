@@ -89,7 +89,9 @@ func (d *Detect) SmartCtlInfo(device *models.Device) error {
 	device.InterfaceSpeed = availableDeviceInfo.InterfaceSpeed.Current.String
 	device.SerialNumber = availableDeviceInfo.SerialNumber
 	device.Firmware = availableDeviceInfo.FirmwareVersion
-	device.RotationSpeed = availableDeviceInfo.RotationRate
+	if availableDeviceInfo.RotationRate != nil {
+		device.RotationSpeed = *availableDeviceInfo.RotationRate
+	}
 	device.Capacity = availableDeviceInfo.Capacity()
 	device.FormFactor = availableDeviceInfo.FormFactor.Name
 	device.SmartSupport = availableDeviceInfo.SmartSupport.Supported()

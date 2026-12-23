@@ -467,6 +467,10 @@ func TestFromCollectorSmartInfo_Fail_ScrutinyNonCriticalFailed(t *testing.T) {
 	require.NoError(t, err)
 	err = json.Unmarshal(smartDataBytes, &smartJson)
 	require.NoError(t, err)
+	// The legacy fixture was captured from an SSD (rotation_rate: 0), which now skips
+	// Backblaze observed thresholds; set a spinning rate to test HDD non-critical failure.
+	rpm := 7200
+	smartJson.RotationRate = &rpm
 
 	//test
 	smartMdl := measurements.Smart{}
@@ -653,4 +657,177 @@ func TestSmartAtaAttribute_ValidateThreshold_BucketBoundaries(t *testing.T) {
 			require.Equal(t, testCase.expectedRate, attribute.FailureRate)
 		})
 	}
+}
+
+func TestFromCollectorSmartInfo_AtaSsd(t *testing.T) {
+	loadFixture := func(t *testing.T) collector.SmartInfo {
+		t.Helper()
+		raw, err := os.ReadFile("../testdata/smart-ata-ssd-attr188.json")
+		require.NoError(t, err)
+		var info collector.SmartInfo
+		require.NoError(t, json.Unmarshal(raw, &info))
+		return info
+	}
+
+	findAttr := func(t *testing.T, info *collector.SmartInfo, id int) *collector.AtaSmartAttributesTableItem {
+		t.Helper()
+		for i := range info.AtaSmartAttributes.Table {
+			if info.AtaSmartAttributes.Table[i].ID == id {
+				return &info.AtaSmartAttributes.Table[i]
+			}
+		}
+		t.Fatalf("attribute %d missing from fixture", id)
+		return nil
+	}
+
+	addHighRawValues := func(t *testing.T, info *collector.SmartInfo) {
+		t.Helper()
+		// 188 already has raw 160 in the fixture; raise critical attr 5, non-critical attr 199,
+		// and add critical attr 197 (Current_Pending_Sector) above Backblaze HDD fail buckets.
+		attr5 := findAttr(t, info, 5)
+		attr5.Raw.Value = 50
+		attr5.Raw.String = "50"
+		attr199 := findAttr(t, info, 199)
+		attr199.Raw.Value = 120
+		attr199.Raw.String = "120"
+		info.AtaSmartAttributes.Table = append(info.AtaSmartAttributes.Table, collector.AtaSmartAttributesTableItem{
+			ID:     197,
+			Name:   "Current_Pending_Sector",
+			Value:  100,
+			Worst:  100,
+			Thresh: 0,
+			Raw: struct {
+				Value  int64  `json:"value"`
+				String string `json:"string"`
+			}{Value: 50, String: "50"},
+		})
+	}
+
+	t.Run("SSD with high raw values on 188, 197, 5 and 199 passes when manufacturer thresholds pass", func(t *testing.T) {
+		info := loadFixture(t)
+		addHighRawValues(t, &info)
+		require.True(t, info.IsSolidState())
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, nil))
+
+		require.Equal(t, pkg.DeviceStatusPassed, smartMdl.Status)
+		for _, id := range []string{"5", "188", "197", "199", "201"} {
+			attr := smartMdl.Attributes[id].(*measurements.SmartAtaAttribute)
+			require.Equal(t, pkg.AttributeStatusPassed, attr.Status, "attr %s", id)
+			require.Equal(t, float64(0), attr.FailureRate, "attr %s", id)
+			require.Empty(t, attr.StatusReason, "attr %s", id)
+		}
+	})
+
+	t.Run("SSD failing manufacturer SMART threshold still fails", func(t *testing.T) {
+		info := loadFixture(t)
+		info.SmartStatus.Passed = false
+		item := findAttr(t, &info, 5)
+		item.Value = 5
+		item.Thresh = 10
+		item.WhenFailed = pkg.AttributeWhenFailedFailingNow
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, nil))
+
+		require.Equal(t, pkg.DeviceStatusFailedSmart, smartMdl.Status)
+		attr5 := smartMdl.Attributes["5"].(*measurements.SmartAtaAttribute)
+		require.Equal(t, pkg.AttributeStatusFailedSmart, attr5.Status)
+		require.Equal(t, int64(5), attr5.GetComparableValue())
+	})
+
+	t.Run("SSD manufacturer SMART failure is not masked by an override", func(t *testing.T) {
+		info := loadFixture(t)
+		info.SmartStatus.Passed = false
+		item := findAttr(t, &info, 188)
+		item.WhenFailed = pkg.AttributeWhenFailedFailingNow
+		failAt := int64(9999)
+		overrides := pkg.AttributeOverrideSet{
+			{Protocol: pkg.DeviceProtocolAta, AttributeID: "188", FailThreshold: &failAt},
+		}
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, overrides))
+
+		require.Equal(t, pkg.DeviceStatusFailedSmart, smartMdl.Status)
+		require.Equal(t, pkg.AttributeStatusFailedSmart, smartMdl.Attributes["188"].GetStatus())
+	})
+
+	t.Run("SSD with attribute failing in the past warns", func(t *testing.T) {
+		info := loadFixture(t)
+		item := findAttr(t, &info, 188)
+		item.WhenFailed = pkg.AttributeWhenFailedInThePast
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, nil))
+
+		require.Equal(t, pkg.DeviceStatusPassed, smartMdl.Status)
+		attr188 := smartMdl.Attributes["188"].(*measurements.SmartAtaAttribute)
+		require.Equal(t, pkg.AttributeStatusWarningScrutiny, attr188.Status)
+	})
+
+	t.Run("SSD with explicit per-device override still applies override without enabling HDD buckets elsewhere", func(t *testing.T) {
+		info := loadFixture(t)
+		addHighRawValues(t, &info)
+		failAt := int64(100)
+		overrides := pkg.AttributeOverrideSet{
+			{Protocol: pkg.DeviceProtocolAta, AttributeID: "188", FailThreshold: &failAt},
+		}
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, overrides))
+
+		require.Equal(t, pkg.DeviceStatusFailedScrutiny, smartMdl.Status)
+		require.Equal(t, pkg.AttributeStatusFailedScrutiny, smartMdl.Attributes["188"].GetStatus())
+		require.Equal(t, pkg.AttributeStatusPassed, smartMdl.Attributes["197"].GetStatus())
+		require.Equal(t, pkg.AttributeStatusPassed, smartMdl.Attributes["5"].GetStatus())
+	})
+
+	t.Run("SSD passing explicit per-device override marks passed override", func(t *testing.T) {
+		info := loadFixture(t)
+		addHighRawValues(t, &info)
+		failAt := int64(200)
+		overrides := pkg.AttributeOverrideSet{
+			{Protocol: pkg.DeviceProtocolAta, AttributeID: "188", FailThreshold: &failAt},
+		}
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, overrides))
+
+		require.Equal(t, pkg.DeviceStatusPassedOverride, smartMdl.Status)
+		require.Equal(t, pkg.AttributeStatusPassedOverride, smartMdl.Attributes["188"].GetStatus())
+		require.Equal(t, pkg.AttributeStatusPassed, smartMdl.Attributes["197"].GetStatus())
+	})
+
+	t.Run("HDD with rotation_rate > 0 still applies Backblaze thresholds", func(t *testing.T) {
+		info := loadFixture(t)
+		addHighRawValues(t, &info)
+		rpm := 7200
+		info.RotationRate = &rpm
+		require.False(t, info.IsSolidState())
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, nil))
+
+		require.Equal(t, pkg.DeviceStatusFailedScrutiny, smartMdl.Status)
+		for _, id := range []string{"5", "188", "197", "199"} {
+			require.Equal(t, pkg.AttributeStatusFailedScrutiny, smartMdl.Attributes[id].GetStatus(), "attr %s", id)
+		}
+	})
+
+	t.Run("drive with omitted rotation_rate is treated as HDD", func(t *testing.T) {
+		info := loadFixture(t)
+		addHighRawValues(t, &info)
+		info.RotationRate = nil
+		require.False(t, info.IsSolidState())
+
+		smartMdl := measurements.Smart{}
+		require.NoError(t, smartMdl.FromCollectorSmartInfo(uuid.Must(uuid.NewV4()), info, nil))
+
+		require.Equal(t, pkg.DeviceStatusFailedScrutiny, smartMdl.Status)
+		for _, id := range []string{"5", "188", "197", "199"} {
+			require.Equal(t, pkg.AttributeStatusFailedScrutiny, smartMdl.Attributes[id].GetStatus(), "attr %s", id)
+		}
+	})
 }
