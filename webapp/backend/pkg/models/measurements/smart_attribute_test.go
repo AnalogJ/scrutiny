@@ -148,7 +148,7 @@ func TestSmartAtaAttribute_PopulateAttributeStatus_WhenFailed(t *testing.T) {
 		t.Run(tc.whenFailed, func(t *testing.T) {
 			// attr 5 with raw 0 passes Scrutiny's observed thresholds, so only when_failed affects the status
 			attr := measurements.SmartAtaAttribute{AttributeId: 5, Value: 5, Threshold: 10, RawValue: 0, WhenFailed: tc.whenFailed}
-			attr.PopulateAttributeStatus(nil)
+			attr.PopulateAttributeStatus(nil, false)
 
 			require.Equal(t, tc.failedSmart, pkg.AttributeStatusHas(attr.Status, pkg.AttributeStatusFailedSmart))
 			require.Equal(t, tc.warningScrutiny, pkg.AttributeStatusHas(attr.Status, pkg.AttributeStatusWarningScrutiny))

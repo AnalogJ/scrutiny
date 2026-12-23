@@ -133,7 +133,7 @@ func TestSmartAtaAttribute_PopulateAttributeStatus_Override(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			attr := tc.attr
-			result := attr.PopulateAttributeStatus(tc.override)
+			result := attr.PopulateAttributeStatus(tc.override, false)
 			require.Equal(t, tc.expected, result.Status, "status mismatch (reason: %q)", result.StatusReason)
 		})
 	}
@@ -314,7 +314,7 @@ func TestSmartScsiAttribute_PopulateAttributeStatus_Override(t *testing.T) {
 
 func TestSmartAtaAttribute_Override_KeepsPastFailureReason(t *testing.T) {
 	attr := measurements.SmartAtaAttribute{AttributeId: 199, RawValue: 5, WhenFailed: pkg.AttributeWhenFailedInThePast}
-	attr.PopulateAttributeStatus(&pkg.AttributeOverride{FailThreshold: i64(100)})
+	attr.PopulateAttributeStatus(&pkg.AttributeOverride{FailThreshold: i64(100)}, false)
 	require.Equal(t, pkg.AttributeStatusWarningScrutiny, attr.Status)
 	require.Equal(t, "Attribute has previously failed manufacturer SMART threshold", attr.StatusReason)
 }

@@ -723,7 +723,7 @@ func m20201107210306_FromPreInfluxDBSmartResultsCreatePostInfluxDBSmartResults(d
 			})
 		}
 
-		postDeviceSmartData.ProcessAtaSmartInfo(preAtaSmartAttributesTable, nil)
+		postDeviceSmartData.ProcessAtaSmartInfo(preAtaSmartAttributesTable, nil, false)
 
 	} else if preDevice.IsNvme() {
 		//info collector.SmartInfo

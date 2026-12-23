@@ -300,8 +300,6 @@ func (s SmartSupport) Supported() bool {
 	return s.Available && s.Enabled
 }
 
-// IsSolidState reports whether smartctl explicitly identified the drive as a
-// solid-state device (rotation_rate == 0). Omitted rotation_rate returns false.
 func (s *SmartInfo) IsSolidState() bool {
 	return s.RotationRate != nil && *s.RotationRate == 0
 }

@@ -166,7 +166,7 @@ func (sm *Smart) FromCollectorSmartInfo(scrutiny_uuid uuid.UUID, info collector.
 	sm.Attributes = map[string]SmartAttribute{}
 	switch sm.DeviceProtocol {
 	case pkg.DeviceProtocolAta:
-		sm.processAtaSmartInfo(info.AtaSmartAttributes.Table, overrides, info.IsSolidState())
+		sm.ProcessAtaSmartInfo(info.AtaSmartAttributes.Table, overrides, info.IsSolidState())
 		sm.TotalBytesRead = ataDeviceStatisticBytes(info, ataStatLogicalSectorsRead)
 		sm.TotalBytesWritten = ataDeviceStatisticBytes(info, ataStatLogicalSectorsWritten)
 	case pkg.DeviceProtocolNvme:
@@ -222,11 +222,7 @@ func scsiGigabytesToBytes(gigabytes string) *int64 {
 }
 
 // generate SmartAtaAttribute entries from Scrutiny Collector Smart data.
-func (sm *Smart) ProcessAtaSmartInfo(tableItems []collector.AtaSmartAttributesTableItem, overrides pkg.AttributeOverrideSet) {
-	sm.processAtaSmartInfo(tableItems, overrides, false)
-}
-
-func (sm *Smart) processAtaSmartInfo(tableItems []collector.AtaSmartAttributesTableItem, overrides pkg.AttributeOverrideSet, isSolidState bool) {
+func (sm *Smart) ProcessAtaSmartInfo(tableItems []collector.AtaSmartAttributesTableItem, overrides pkg.AttributeOverrideSet, isSolidState bool) {
 	for _, collectorAttr := range tableItems {
 		attrModel := SmartAtaAttribute{
 			AttributeId: collectorAttr.ID,
@@ -245,7 +241,7 @@ func (sm *Smart) processAtaSmartInfo(tableItems []collector.AtaSmartAttributesTa
 			}
 		}
 		attributeId := strconv.Itoa(collectorAttr.ID)
-		attrModel.populateAttributeStatus(overrides.Find(pkg.DeviceProtocolAta, attributeId), isSolidState)
+		attrModel.PopulateAttributeStatus(overrides.Find(pkg.DeviceProtocolAta, attributeId), isSolidState)
 		sm.Attributes[attributeId] = &attrModel
 
 		sm.applyAttributeStatusToDevice(attrModel.Status)

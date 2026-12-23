@@ -114,11 +114,7 @@ func (sa *SmartAtaAttribute) Inflate(key string, val interface{}) {
 
 // populate attribute status, using SMART Thresholds & Observed Metadata
 // Chainable
-func (sa *SmartAtaAttribute) PopulateAttributeStatus(override *pkg.AttributeOverride) *SmartAtaAttribute {
-	return sa.populateAttributeStatus(override, false)
-}
-
-func (sa *SmartAtaAttribute) populateAttributeStatus(override *pkg.AttributeOverride, isSolidState bool) *SmartAtaAttribute {
+func (sa *SmartAtaAttribute) PopulateAttributeStatus(override *pkg.AttributeOverride, isSolidState bool) *SmartAtaAttribute {
 	if sa.isFailingNow() {
 		//this attribute has previously failed
 		sa.Status = pkg.AttributeStatusSet(sa.Status, pkg.AttributeStatusFailedSmart)
