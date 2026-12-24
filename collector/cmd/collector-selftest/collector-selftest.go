@@ -37,7 +37,7 @@ OPTIONS:
 	app := &cli.App{
 		Name:     "scrutiny-collector-selftest",
 		Usage:    "smartctl self-test data collector for scrutiny",
-		Version:  version.VERSION,
+		Version:  version.Display(),
 		Compiled: time.Now(),
 		Authors: []*cli.Author{
 			{
@@ -51,9 +51,9 @@ OPTIONS:
 
 			var versionInfo string
 			if len(goos) > 0 && len(goarch) > 0 {
-				versionInfo = fmt.Sprintf("%s.%s-%s", goos, goarch, version.VERSION)
+				versionInfo = fmt.Sprintf("%s.%s-%s", goos, goarch, version.Display())
 			} else {
-				versionInfo = fmt.Sprintf("dev-%s", version.VERSION)
+				versionInfo = fmt.Sprintf("dev-%s", version.Display())
 			}
 
 			subtitle := collectorSelfTest + utils.LeftPad2Len(versionInfo, " ", 65-len(collectorSelfTest))

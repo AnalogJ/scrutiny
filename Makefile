@@ -34,6 +34,9 @@ COLLECTOR_BINARY_NAME := $(COLLECTOR_BINARY_NAME)-$(GOARCH)
 WEB_BINARY_NAME := $(WEB_BINARY_NAME)-$(GOARCH)
 LD_FLAGS := $(LD_FLAGS) -X main.goarch=$(GOARCH)
 endif
+ifdef VERSION_INFO
+LD_FLAGS := $(LD_FLAGS) -X github.com/analogj/scrutiny/webapp/backend/pkg/version.BuildVersion=$(VERSION_INFO)
+endif
 ifdef GOARM
 COLLECTOR_BINARY_NAME := $(COLLECTOR_BINARY_NAME)-$(GOARM)
 WEB_BINARY_NAME := $(WEB_BINARY_NAME)-$(GOARM)
